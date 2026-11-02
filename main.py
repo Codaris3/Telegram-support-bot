@@ -8,14 +8,18 @@ from aiogram import F
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.storage.memory import MemoryStorage
-from database import init_db, save_request
+from database import init_db, save_request, get_open_requests, close_request
+import os
+from dotenv import load_dotenv
 
-TOKEN = "8380848269:AAHLGQIsaCQG7R9zZkv-ibZxtkW_KUiLZoQ"
+load_dotenv()
+
+TOKEN = os.getenv("TOKEN")
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher(storage=MemoryStorage())
 
-ADMIN_ID = 1101303360
+ADMIN_ID = int(os.getenv("ADMIN_ID"))
 
 class SupportForm(StatesGroup):
     name = State()
@@ -189,6 +193,52 @@ async def process_name(message: Message, state: FSMContext):
     await message.answer('Please describe your problem:',
                          reply_markup=cancel_keyboard()
                          )
+
+
+@dp.message(Command('requests'))
+async def requests_list(message: Message):
+    if message.from_user.id !=ADMIN_ID:
+        return
+
+    rows = await get_open_requests()
+
+    if not rows:
+        await message.answer("No open requests.")
+        return
+
+    text = "📋 Open requests:\n\n"
+    for req_id, name, user_id, problem, created_at in rows:
+        text+= (
+            f"#{req_id} - {name}\n"
+            f"👤{user_id}\n"
+            f"📝{problem[:50]}\n"
+            f"🕐{created_at}\n\n"
+        )
+
+    await message.answer(text)
+
+
+@dp.message(Command("close"))
+async def close(message: Message):
+    if message.from_user.id !=ADMIN_ID:
+        return
+
+    parts=message.text.split()
+    if len(parts) !=2:
+        await message.answer("Usage /close <request_id>")
+        return
+
+    try:
+        request_id = int(parts[1])
+    except ValueError:
+        await message.answer("Request ID must be a number.")
+        return
+
+    success = await close_request(request_id)
+    if success:
+        await message.answer(f"✅Request #{request_id} closed.")
+    else:
+        await message.answer(f"❌Request #{request_id} not found.")
 
 
 @dp.callback_query(F.data.startswith('reply:'))

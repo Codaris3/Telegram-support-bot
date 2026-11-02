@@ -35,3 +35,27 @@ async def save_request(user_id: int, name: str, problem: str, photo_id: str | No
         )
         await db.commit()
         return cursor.lastrowid
+
+
+
+async def get_open_requests() -> list[tuple]:
+        """Returns the list of opened requests:(id, name, user_id, problem, created_at)."""
+        async with (aiosqlite.connect(DB_PATH) as db):
+            cursor = await db.execute(""" 
+            SELECT id, name, user_id, problem, created_at
+            FROM requests
+            WHERE status = 'open'
+            ORDER BY created_at DESC
+            """)
+            return await cursor.fetchall()
+
+
+async def close_request(request_id: int) -> bool:
+        """Closing the request. Returns true, if something closed."""
+        async with aiosqlite.connect(DB_PATH) as db:
+            cursor = await db.execute(
+                "Update requests SET status = 'closed' where id = ? AND status = 'open'",
+                (request_id,),
+             )
+            await db.commit()
+            return cursor.rowcount > 0
