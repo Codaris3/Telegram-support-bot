@@ -20,22 +20,28 @@ async def init_db():
         await db.commit()
 
 
-async def save_request(user_id: int, name: str, problem: str, photo_id: str | None) -> int:
+async def save_request(user_id: int, name: str, problem: str, photo_id: str | None) -> int | None:
     """
    Saving request. Back their id(database id).
    photo_id=None, if the user send text.
     """
-    async with aiosqlite.connect(DB_PATH) as db:
-        cursor = await db.execute(
-            """
-            INSERT INTO requests (user_id, name, problem, photo_id)
-            VALUES (?,?,?,?)
-            """,
-            (user_id, name, problem, photo_id)
-        )
-        await db.commit()
-        return cursor.lastrowid
+    try:
+        async with aiosqlite.connect(DB_PATH) as db:
+            cursor = await db.execute(
+                """
+                INSERT INTO requests (user_id, name, problem, photo_id)
+                VALUES (?,?,?,?)
+                """,
+                    (user_id, name, problem, photo_id)
+            )
+            await db.commit()
+            return cursor.lastrowid
 
+    except Exception as e:
+        #If database gone, print error:
+        print(f"Data base error: {e}")
+        #return None to let main.py know everything is bad
+        return None
 
 
 async def get_open_requests() -> list[tuple]:

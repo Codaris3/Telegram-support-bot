@@ -72,15 +72,14 @@ def cancel_keyboard():
     )
 
 
-def reply_admin_keyboard(user_id):
+def reply_admin_keyboard(user_id, request_id):
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(
-                text='💬Reply',
-                callback_data=f"reply:{user_id}"
-            )]
-        ]
-    )
+            [InlineKeyboardButton(text='💬Reply',callback_data=f"reply:{user_id}")],
+            [InlineKeyboardButton(text="❌Close request", callback_data = f"close_req:{request_id}")]
+            ])
+
+
 
 
 @dp.message(Command('cancel'))
@@ -254,6 +253,25 @@ async def reply_callback(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
 
 
+@dp.callback_query(F.data.startswith('close_req'))
+async def close_request_callback(callback: CallbackQuery):
+    if callback.from_user.id != ADMIN_ID:
+        return
+
+    request_id =int(callback.data.split(":")[1])
+    success = await close_request(request_id)
+
+    if success:
+        if callback.message.caption:
+            new_text = callback.message.caption + "\n\n✅ CLOSED"
+            await callback.message.edit_caption(caption = new_text)
+        else:
+            new_text = callback.message.text + "\n\n✅ CLOSED"
+            await callback.message.edit_text(text=new_text)
+        await callback.answer("Request closed successfully")
+    else:
+        await callback.answer("Already closed or not found!", show_alert=True)
+
 
 @dp.message(SupportForm.problem)
 async def process_problem(message: Message, state: FSMContext):
@@ -282,33 +300,43 @@ async def process_problem(message: Message, state: FSMContext):
         problem=problem,
         photo_id=photo_id,
     )
+    if request_id is None:
+        await message.answer("Sorry, we have a temporary database problems. Please try again later. /cancel  " )
+        await state.clear() #clear the state, to let user start again
+        return #RETURN, to do not send it to ADMIN
 
+    try:
+        if photo_id:
+            await bot.send_photo(
+            chat_id = ADMIN_ID,
+            photo = data['photo_id'],
+            caption=f'New support request!'
+            f"\nName: {data['name']}"
+            f"\nProblem: {data['problem']}"
+            f"\nUser ID: {user_id}"
+            f"\nRequest #{request_id}",
+            reply_markup = reply_admin_keyboard(user_id, request_id),
+            )
+        else:
+            await bot.send_message(
+            chat_id=ADMIN_ID,
+            text=f'New support request!'
+            f"\nName: {data['name']}"
+            f"\nProblem: {data['problem']}"
+            f"\nUser ID: {user_id}"
+            f"\nRequest #{request_id}",
+            reply_markup = reply_admin_keyboard(user_id,request_id)
+            )
 
-    if photo_id:
-        await bot.send_photo(
-        chat_id = ADMIN_ID,
-        photo = data['photo_id'],
-        caption=f'New support request!'
-        f"\nName: {data['name']}"
-        f"\nProblem: {data['problem']}"
-        f"\nUser ID: {user_id}"
-        f"\nRequest #{request_id}",
-        reply_markup = reply_admin_keyboard(user_id),
-        )
-
-    else:
-        await bot.send_message(
-        chat_id=ADMIN_ID,
-        text=f'New support request!'
-        f"\nName: {data['name']}"
-        f"\nProblem: {data['problem']}"
-        f"\nUser ID: {user_id}"
-        f"\nRequest #{request_id}",
-        reply_markup = reply_admin_keyboard(user_id)
-    )
-    await message.answer(
+    #If there is no mistake, send the confirmation to user
+        await message.answer(
         f"Your name is {data['name']}\nYour problem is {data['problem']}\nOur person will talk to you as soon as possible")
+    except Exception as e:
+        #we will get here if Telegram API fell
+        print(f"Mistake send to admin: {e}")
+        await message.answer("Sorry, there was a technical error. We save yuor request, but can't notify the admin yet.")
     await state.clear()
+
 
 
 @dp.message(AdminReply.admin_reply)
