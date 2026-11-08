@@ -56,12 +56,22 @@ async def get_open_requests() -> list[tuple]:
             return await cursor.fetchall()
 
 
-async def close_request(request_id: int) -> bool:
+async def close_request(request_id: int) -> int | None:
         """Closing the request. Returns true, if something closed."""
         async with aiosqlite.connect(DB_PATH) as db:
             cursor = await db.execute(
+                "SELECT user_id FROM requests WHERE id=? AND status = 'open'",
+                (request_id,)
+            )
+            row = await cursor.fetchone()
+            if row is None:
+                return None
+            await db.execute(
                 "Update requests SET status = 'closed' where id = ? AND status = 'open'",
                 (request_id,),
              )
             await db.commit()
-            return cursor.rowcount > 0
+            return row[0]
+
+
+async def

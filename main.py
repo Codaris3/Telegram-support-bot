@@ -259,18 +259,30 @@ async def close_request_callback(callback: CallbackQuery):
         return
 
     request_id =int(callback.data.split(":")[1])
-    success = await close_request(request_id)
+    user_id = await close_request(request_id)
 
-    if success:
-        if callback.message.caption:
-            new_text = callback.message.caption + "\n\n✅ CLOSED"
-            await callback.message.edit_caption(caption = new_text)
+    if user_id is not None:
+    # Меняем сообщение (убираем кнопки и ставим печать CLOSED)
+        if callback.message.photo:
+            caption = callback.message.caption or ""
+            new_text = caption + "\n\n✅ CLOSED"
+            await callback.message.edit_caption(caption = new_text, reply_markup=None)
         else:
             new_text = callback.message.text + "\n\n✅ CLOSED"
-            await callback.message.edit_text(text=new_text)
+            await callback.message.edit_text(text=new_text, reply_markup=None)
         await callback.answer("Request closed successfully")
+
+    # Отправляем уведомление пользователю
+        try:
+            await bot.send_message(
+                chat_id=user_id,
+                text=f"Your request #{request_id} has been closed by support!"
+            )
+        except Exception as e:
+            print(f"Cloud not notify user: {e}")
     else:
         await callback.answer("Already closed or not found!", show_alert=True)
+
 
 
 @dp.message(SupportForm.problem)
