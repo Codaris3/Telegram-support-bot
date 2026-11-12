@@ -1,16 +1,16 @@
 import asyncio
 from aiogram import Bot, Dispatcher
-from aiogram.types import Message
 from aiogram.filters import Command
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.types import CallbackQuery
 from aiogram import F
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.storage.memory import MemoryStorage
-from database import init_db, save_request, get_open_requests, close_request
+from database import init_db, save_request, get_open_requests, close_request, get_user_requests
 import os
 from dotenv import load_dotenv
+
 
 load_dotenv()
 
@@ -33,6 +33,7 @@ def support_keyboard():
         inline_keyboard=[
             [InlineKeyboardButton(text="💬 Talk to me", callback_data='talk')],
             [InlineKeyboardButton(text="❓ FAQ", callback_data='faq')],
+            [InlineKeyboardButton(text="📋 My requests", callback_data='my_requests')],
             [InlineKeyboardButton(text="🔙 Back", callback_data='back:main')]
         ]
     )
@@ -45,6 +46,13 @@ def back_to_faq_keyboard():
         ]
     )
 
+
+def back_to_support_keyboard():
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="🔙 Back to support keyboard", callback_data='back:support')]
+        ]
+    )
 
 def faq_keyboard():
     return InlineKeyboardMarkup(
@@ -366,6 +374,23 @@ async def admin_reply(message: Message, state: FSMContext):
 
     await message.answer('Reply sent!')
     await state.clear()
+
+
+@dp.callback_query(F.data == "my_requests")
+async def my_requests_callback(callback: CallbackQuery):
+    user_id = callback.from_user.id
+    rows = await get_user_requests(user_id)
+    if not rows:
+        await callback.message.edit_text("You have no requests yet.", reply_markup=support_keyboard())
+        await callback.answer()
+        return
+    text="📋Your requests:\n\n"
+    for req_id, problem, status, created_at in rows:
+        if status == 'open': emoji="🟢"
+        if status == 'closed': emoji="🔴"
+        text += f"#{req_id} {emoji} {status.capitalize()}\n 📝 {problem[:50]}\n🕐 {created_at}\n\n"
+    await callback.message.edit_text(text, reply_markup=back_to_support_keyboard())
+    await callback.answer()
 
 
 @dp.message()

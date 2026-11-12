@@ -74,4 +74,13 @@ async def close_request(request_id: int) -> int | None:
             return row[0]
 
 
-async def
+async def get_user_requests(user_id: int) -> list[tuple]:
+    """The same as get_open_requests, but returns all request of specific user(id,problem,created at,status)."""
+    async with (aiosqlite.connect(DB_PATH) as db):
+        cursor = await db.execute("""
+        SELECT id, problem, status, created_at
+        FROM requests
+        WHERE user_id = ?
+        ORDER BY created_at DESC
+        """, (user_id,))
+        return await cursor.fetchall()
