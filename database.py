@@ -13,6 +13,7 @@ async def init_db():
                  name TEXT NOT NULL,
                 problem TEXT,
                 photo_id TEXT,
+                reply TEXT,
                 status TEXT DEFAULT 'open',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
@@ -78,9 +79,20 @@ async def get_user_requests(user_id: int) -> list[tuple]:
     """The same as get_open_requests, but returns all request of specific user(id,problem,created at,status)."""
     async with (aiosqlite.connect(DB_PATH) as db):
         cursor = await db.execute("""
-        SELECT id, problem, status, created_at
+        SELECT id, problem, status, created_at, reply
         FROM requests
         WHERE user_id = ?
         ORDER BY created_at DESC
         """, (user_id,))
         return await cursor.fetchall()
+
+
+async def save_ADMIN_reply(request_id: int, reply_text: str) -> bool:
+    """Save admin's reply to the database."""
+    async with (aiosqlite.connect(DB_PATH) as db):
+        cursor = await db.execute(
+        "UPDATE requests SET reply = ? WHERE id = ?",
+        (reply_text, request_id)
+        )
+        await db.commit()
+        return cursor.rowcount > 0

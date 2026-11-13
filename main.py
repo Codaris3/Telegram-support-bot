@@ -7,7 +7,7 @@ from aiogram import F
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.storage.memory import MemoryStorage
-from database import init_db, save_request, get_open_requests, close_request, get_user_requests
+from database import init_db, save_request, get_open_requests, close_request, get_user_requests, save_ADMIN_reply
 import os
 from dotenv import load_dotenv
 
@@ -83,7 +83,7 @@ def cancel_keyboard():
 def reply_admin_keyboard(user_id, request_id):
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text='💬Reply',callback_data=f"reply:{user_id}")],
+            [InlineKeyboardButton(text='💬Reply',callback_data=f"reply:{user_id}:{request_id}")],
             [InlineKeyboardButton(text="❌Close request", callback_data = f"close_req:{request_id}")]
             ])
 
@@ -253,11 +253,12 @@ async def reply_callback(callback: CallbackQuery, state: FSMContext):
     if callback.from_user.id != ADMIN_ID:
         await callback.answer('You are not authorized!', show_alert=True)
         return
-
-    user_id = int(callback.data.split(":")[1])
-    await state.update_data(user_id=user_id)
+    parts = callback.data.split(":")
+    user_id = int(parts[1])
+    request_id = int(parts[2])
+    await state.update_data(user_id=user_id,request_id=request_id)
     await state.set_state(AdminReply.admin_reply)
-    await callback.message.answer('Write your reply:')
+    await callback.message.answer("Write your reply:")
     await callback.answer()
 
 
@@ -366,6 +367,8 @@ async def admin_reply(message: Message, state: FSMContext):
 
     data = await state.get_data()
     user_id = data['user_id']
+    request_id = data["request_id"]
+    await save_ADMIN_reply(request_id,message.text)
 
     await bot.send_message(
         chat_id=user_id,
@@ -385,10 +388,13 @@ async def my_requests_callback(callback: CallbackQuery):
         await callback.answer()
         return
     text="📋Your requests:\n\n"
-    for req_id, problem, status, created_at in rows:
+    for req_id, problem, status, created_at, reply in rows:
         if status == 'open': emoji="🟢"
         if status == 'closed': emoji="🔴"
-        text += f"#{req_id} {emoji} {status.capitalize()}\n 📝 {problem[:50]}\n🕐 {created_at}\n\n"
+        text += f"#{req_id} {emoji} {status.capitalize()}\n 📝 {problem[:50]}\n🕐 {created_at}\n"
+        if reply:
+            text += f"💬 Support reply: {reply}\n"
+        text += "\n"
     await callback.message.edit_text(text, reply_markup=back_to_support_keyboard())
     await callback.answer()
 
