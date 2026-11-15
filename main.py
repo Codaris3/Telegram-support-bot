@@ -10,7 +10,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from database import init_db, save_request, get_open_requests, close_request, get_user_requests, save_ADMIN_reply
 import os
 from dotenv import load_dotenv
-
+from ai_service import get_ai_reply
 
 load_dotenv()
 
@@ -325,7 +325,7 @@ async def process_problem(message: Message, state: FSMContext):
         await message.answer("Sorry, we have a temporary database problems. Please try again later. /cancel  " )
         await state.clear() #clear the state, to let user start again
         return #RETURN, to do not send it to ADMIN
-
+    ai_response = await get_ai_reply(problem)
     try:
         if photo_id:
             await bot.send_photo(
@@ -335,7 +335,8 @@ async def process_problem(message: Message, state: FSMContext):
             f"\nName: {data['name']}"
             f"\nProblem: {data['problem']}"
             f"\nUser ID: {user_id}"
-            f"\nRequest #{request_id}",
+            f"\nRequest #{request_id}"
+            f"\n\n🤖 AI suggestion: \n{ai_response}",
             reply_markup = reply_admin_keyboard(user_id, request_id),
             )
         else:
@@ -345,7 +346,8 @@ async def process_problem(message: Message, state: FSMContext):
             f"\nName: {data['name']}"
             f"\nProblem: {data['problem']}"
             f"\nUser ID: {user_id}"
-            f"\nRequest #{request_id}",
+            f"\nRequest #{request_id}"
+            f"\n\n🤖 AI suggestion: \n{ai_response}",
             reply_markup = reply_admin_keyboard(user_id,request_id)
             )
 
