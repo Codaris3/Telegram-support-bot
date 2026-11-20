@@ -11,6 +11,7 @@ from database import init_db, save_request, get_open_requests, close_request, ge
 import os
 from dotenv import load_dotenv
 from ai_service import get_ai_reply
+from weather_service import get_weather
 
 load_dotenv()
 
@@ -28,13 +29,22 @@ class SupportForm(StatesGroup):
 class AdminReply(StatesGroup):
     admin_reply = State()
 
+class AIChat(StatesGroup):
+    waiting_for_question = State()
+
+class WeatherForm(StatesGroup):
+    waiting_for_city = State()
+
 def support_keyboard():
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="💬 Talk to me", callback_data='talk')],
+            [InlineKeyboardButton(text="🤖 AI assistant", callback_data='ai_chat')],
+            [InlineKeyboardButton(text="🌤️ Weather", callback_data="weather")],
             [InlineKeyboardButton(text="❓ FAQ", callback_data='faq')],
             [InlineKeyboardButton(text="📋 My requests", callback_data='my_requests')],
             [InlineKeyboardButton(text="🔙 Back", callback_data='back:main')]
+
         ]
     )
 
@@ -399,6 +409,39 @@ async def my_requests_callback(callback: CallbackQuery):
         text += "\n"
     await callback.message.edit_text(text, reply_markup=back_to_support_keyboard())
     await callback.answer()
+
+
+@dp.callback_query(F.data == "ai_chat")
+async def ai_chat_callback(callback: CallbackQuery, state: FSMContext):
+    await state.set_state(AIChat.waiting_for_question)
+    await callback.message.edit_text("🤖You are now chatting with AI. Ask me anything!\n\n To exit just type /cancel",
+                            reply_markup=cancel_keyboard())
+    await callback.answer()
+
+
+@dp.message(AIChat.waiting_for_question)
+async def ai_chat_message(message: Message):
+    await bot.send_chat_action(chat_id=message.chat.id, action="typing")
+    ai_response = await get_ai_reply(message.text)
+    await message.answer(ai_response)
+
+
+@dp.callback_query(F.data == "weather")
+async def weather_callback(callback: CallbackQuery, state: FSMContext):
+    await state.set_state(WeatherForm.waiting_for_city)
+    await callback.message.edit_text("🌤️ Please enter the name of the city(for example Toronto, New York):",
+                                    reply_markup=cancel_keyboard()
+                                     )
+    await callback.answer()
+
+
+@dp.message(WeatherForm.waiting_for_city)
+async def process_weather_city(message: Message, state: FSMContext):
+    city=message.text.strip()
+    await bot.send_chat_action(chat_id=message.chat.id,action="typing")
+    weather_info = await get_weather(city)
+    await message.answer(weather_info, reply_markup=main_keyboard())
+    await state.clear()
 
 
 @dp.message()
