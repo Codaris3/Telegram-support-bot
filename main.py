@@ -12,6 +12,7 @@ import os
 from dotenv import load_dotenv
 from ai_service import get_ai_reply
 from weather_service import get_weather
+from sheets_service import log_requests_to_sheet
 
 load_dotenv()
 
@@ -335,6 +336,14 @@ async def process_problem(message: Message, state: FSMContext):
         await message.answer("Sorry, we have a temporary database problems. Please try again later. /cancel  " )
         await state.clear() #clear the state, to let user start again
         return #RETURN, to do not send it to ADMIN
+
+    await log_requests_to_sheet(
+        user_id=user_id,
+        name=data['name'],
+        problem=problem,
+        request_id=request_id
+    )
+
     ai_response = await get_ai_reply(problem)
     try:
         if photo_id:
