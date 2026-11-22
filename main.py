@@ -13,6 +13,7 @@ from dotenv import load_dotenv
 from ai_service import get_ai_reply
 from weather_service import get_weather
 from sheets_service import log_requests_to_sheet
+from email_service import send_email
 
 load_dotenv()
 
@@ -342,6 +343,17 @@ async def process_problem(message: Message, state: FSMContext):
         name=data['name'],
         problem=problem,
         request_id=request_id
+    )
+
+    await send_email(
+        to_email=os.getenv("ADMIN_EMAIL"),
+        subject=f"New Support Request #{request_id}",
+        body=(
+            f"New Support Request from {data['name']}!\n\n"
+            f"User ID: {user_id}\n"
+            f"Problem: {problem}\n"
+            f"Please check bot to reply."
+        )
     )
 
     ai_response = await get_ai_reply(problem)
