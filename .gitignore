@@ -9,6 +9,7 @@ __pycache__/
 
 # Secrets
 .env
+google_creds.json
 
 # Database
 requests.db
@@ -22,3 +23,4 @@ requests.db
 # OS
 .DS_Store
 Thumbs.db
+
