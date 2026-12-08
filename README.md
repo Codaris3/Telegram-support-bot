@@ -18,8 +18,6 @@
 
 ## 📸 Screenshots
 
-## 📸 Screenshots
-
 <p align="center">
   <img src="screenshots/menu.jpg" width="280" />
   <img src="screenshots/chatting.jpg" width="280" />
@@ -39,7 +37,7 @@
 ├── main.py         # Entry point
 └── requirements.txt# Dependencies
 
-🚀 Installation & Setup
+## 🚀 Installation & Setup
 1. Clone the repository:
     
 git clone https://github.com/Codaris3/Telegram-support-bot.git
