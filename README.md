@@ -39,23 +39,28 @@
 ```
 
 ## 🚀 Installation & Setup
-1. Clone the repository:
-    
+
+### 1. Clone the repository
+```bash
 git clone https://github.com/Codaris3/Telegram-support-bot.git
+```
 
-2. Install dependencies:
-
+### 2. Install dependencies
+```bash
 pip install -r requirements.txt
+```
 
-3. Create a .env file in the root directory and add your secrets:
-
+### 3. Create a `.env` file in the root directory and add your secrets
+```env
 TOKEN=your_telegram_bot_token
 ADMIN_ID=your_telegram_id
 AI_API_KEY=your_groq_api_key
 ADMIN_EMAIL=your_email@gmail.com
 EMAIL_USER=your_email@gmail.com
 EMAIL_PASSWORD=your_app_password
+```
 
-4. Run the bot:
-
-python main.py      
+### 4. Run the bot
+```bash
+python main.py
+```
