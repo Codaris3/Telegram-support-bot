@@ -1,4 +1,5 @@
 from aiogram import Router, F
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import Message, CallbackQuery
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
@@ -236,9 +237,13 @@ async def my_requests_callback(callback: CallbackQuery):
     user_id = callback.from_user.id
     rows = await get_user_requests(user_id)
     if not rows:
-        await callback.message.edit_text("You have no requests yet.", reply_markup=support_keyboard())
+        try:
+            await callback.message.edit_text("You have no requests yet.", reply_markup=support_keyboard())
+        except TelegramBadRequest:
+            pass
         await callback.answer()
         return
+
     text="📋Your requests:\n\n"
     for req_id, problem, status, created_at, reply in rows:
         if status == 'open': emoji="🟢"
@@ -247,7 +252,10 @@ async def my_requests_callback(callback: CallbackQuery):
         if reply:
             text += f"💬 Support reply: {reply}\n"
         text += "\n"
-    await callback.message.edit_text(text, reply_markup=back_to_support_keyboard())
+    try:
+        await callback.message.edit_text(text, reply_markup=back_to_support_keyboard())
+    except TelegramBadRequest:
+        pass
     await callback.answer()
 
 
@@ -263,6 +271,10 @@ async def ai_chat_callback(callback: CallbackQuery, state: FSMContext):
 async def ai_chat_message(message: Message):
     await message.bot.send_chat_action(chat_id=message.chat.id, action="typing")
     ai_response = await get_ai_reply(message.text)
+    await message.answer(ai_response)
+
+    if not ai_response or not ai_response.strip():
+        ai_response= "🤖 Sorry, I couldn't generate a response. Please try  again."
     await message.answer(ai_response)
 
 
