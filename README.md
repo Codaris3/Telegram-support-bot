@@ -8,7 +8,7 @@
 *   🌤️ **Weather API:** Users can check the real-time weather in any city using the Open-Meteo API.
 *   🗄️ **Database:** Uses **SQLite** (via `aiosqlite`) to persistently store user requests, statuses, and admin replies.
 
-## 🛠️ Tech Stack
+## 🛠️ Tech Stack 
 
 *   **Framework:** Aiogram 3.x (Asynchronous)
 *   **Database:** SQLite / `aiosqlite`
@@ -26,16 +26,17 @@
   <img src="screenshots/admin_panel.jpg" width="350" />
   <img src="screenshots/email.jpg" width="420" />
 </p>
-
+  
 ## 📂 Project Structure
 
 ```text
-├── handlers/       # User and Admin routers (FSM logic)
-├── keyboards/      # Inline keyboards and UI buttons
-├── services/       # External APIs (AI, Weather, Email, Sheets)
-├── database.py     # SQLite database queries
-├── main.py         # Entry point
-└── requirements.txt# Dependencies
+├── handlers/        # User and Admin routers (FSM logic)
+├── keyboards/       # Inline keyboards and UI buttons
+├── services/        # External APIs (AI, Weather, Email, Sheets)
+├── database.py      # SQLite database queries
+├── main.py          # Entry point
+└── requirements.txt # Dependencies 
+```
 
 ## 🚀 Installation & Setup
 1. Clone the repository:
@@ -57,4 +58,4 @@ EMAIL_PASSWORD=your_app_password
 
 4. Run the bot:
 
-python main.py
+python main.py      
